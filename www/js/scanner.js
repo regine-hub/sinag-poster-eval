@@ -58,11 +58,13 @@ export function scanQR({ title = 'Scan QR code', hint = '', manualLabel = 'Or ty
       timer = setTimeout(tick, 180);
     }
 
-    navigator.mediaDevices?.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+    const noCam = () => {
+      el.querySelector('p').innerHTML = '<b style="color:#fff">Camera unavailable here.</b> Use Import files, or open the app from the laptop or an https link.';
+    };
+    if (!navigator.mediaDevices?.getUserMedia) { noCam(); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
       .then(s => { stream = s; if (stopped) return s.getTracks().forEach(t => t.stop()); video.srcObject = s; video.play().catch(() => {}); tick(); })
-      .catch(() => {
-        el.querySelector('p').innerHTML = '<b style="color:#fff">Camera unavailable.</b> Allow camera access in settings, or type the code below.';
-      });
+      .catch(noCam);
   });
 }
 

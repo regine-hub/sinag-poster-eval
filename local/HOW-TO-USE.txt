@@ -1,0 +1,25 @@
+SINAG 2026 Poster Evaluation - run it from this laptop over Wi-Fi
+==================================================================
+
+1. Unzip this whole folder somewhere (e.g. Desktop). Keep "www" next to the .bat file.
+2. Double-click "Start SINAG server.bat".
+   - If Windows Firewall asks, tick "Private networks" and click Allow.
+   - The window shows a link like  http://192.168.1.23:8080
+3. Connect the iPhones to the SAME Wi-Fi as the laptop.
+4. On each iPhone: open Safari, type that link, then Share -> Add to Home Screen.
+5. Keep the laptop on, awake and on that Wi-Fi, with the black window open, for the whole event.
+
+Know before you rely on it
+- iPhones need the laptop's Wi-Fi to open the app. If the Wi-Fi drops while
+  a judge is scoring, keep the app open (don't close or reload it): scores
+  are saved on the phone and the screen keeps working.
+- Use the same link every time. If the laptop gets a different 192.168... address
+  (new Wi-Fi, router restart), the iPhone shows an empty app at the new link;
+  the scores are still on the phone, under the old link.
+  Tip: connect the laptop and phones to a phone hotspot or router you control,
+  and test the link the morning of the event.
+- iPhone cameras do not work on a plain http link. Judges don't need the camera
+  (photos still work). Do the TABULATING on this laptop at http://localhost:8080,
+  where scanning judges' QR codes with the webcam works, or use "Import files".
+- Campus Wi-Fi often blocks phone-to-laptop connections. If iPhones can't open the
+  link, turn on a phone hotspot and connect the laptop and the iPhones to it.
