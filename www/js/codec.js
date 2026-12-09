@@ -33,10 +33,14 @@ export function decodeSheet(str) {
   return { evaluator: o.e.trim(), track: o.t, scores, exportedAt: o.at || null };
 }
 
-export const encodeEntryQR = code => ENTRY_PREFIX + code;
+/** Entry sticker payload: "SINAG26:T1-PO-04|Poster title". Title is optional. */
+export const encodeEntryQR = (code, title = '') => ENTRY_PREFIX + code + (title ? '|' + title : '');
 export function decodeEntryQR(text) {
   const t = String(text || '').trim();
   if (!t.startsWith(ENTRY_PREFIX)) return null;
-  const code = t.slice(ENTRY_PREFIX.length);
-  return /^T[12]-PO-\d{2}$/.test(code) ? code : null;
+  const body = t.slice(ENTRY_PREFIX.length);
+  const bar = body.indexOf('|');
+  const code = bar < 0 ? body : body.slice(0, bar);
+  if (!/^T[12]-PO-\d{2}$/.test(code)) return null;
+  return { code, title: bar < 0 ? '' : body.slice(bar + 1).trim() };
 }

@@ -53,7 +53,7 @@ export function tabulate(entries, sheets) {
       critMeans: Object.fromEntries(TIEBREAK.map(id => [id, crit[id].length ? mean(crit[id]) : null])),
       rank: null,
       tied: false,
-      status: complete ? 'Complete' : `Incomplete (${totals.length}/${EVALUATORS_PER_TRACK} evaluators)`,
+      status: complete ? 'Complete' : `${totals.length}/${EVALUATORS_PER_TRACK} scored`,
     };
   });
 

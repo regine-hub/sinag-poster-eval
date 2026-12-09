@@ -35,8 +35,10 @@ test('garbage is rejected', () => {
 
 test('entry QR codes', () => {
   assert.equal(encodeEntryQR('T1-PO-04'), 'SINAG26:T1-PO-04');
-  assert.equal(decodeEntryQR('SINAG26:T1-PO-04'), 'T1-PO-04');
+  assert.deepEqual(decodeEntryQR('SINAG26:T1-PO-04'), { code: 'T1-PO-04', title: '' });
+  assert.deepEqual(decodeEntryQR(encodeEntryQR('T2-PO-11', 'Smart Entry | QR')), { code: 'T2-PO-11', title: 'Smart Entry | QR' });
   assert.equal(decodeEntryQR('https://example.com'), null);
+  assert.equal(decodeEntryQR('SINAG26:T3-PO-01'), null);
 });
 
 test('importSheet rejects wrong track and replaces same evaluator', () => {
