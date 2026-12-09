@@ -9,6 +9,8 @@ import { saveText, pickTextFiles, safeName } from './files.js';
 let state = loadState();
 const ui = { view: state.role ? (state.role === 'evaluator' ? 'home' : 'tab') : 'welcome', code: null, tabTrack: 1, rosterTrack: state.track || 1, draftRole: 'evaluator', draftTrack: null };
 const app = document.getElementById('app');
+// QR scanning is turned off in the Android APK (judges tap posters in the list; tabulator imports files).
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (n == null ? '—' : n.toFixed(2));
@@ -88,8 +90,8 @@ function home() {
       <div class="row" style="align-items:baseline"><h2 style="margin:0">${done} of ${list.length} posters scored</h2></div>
       <div class="progress"><i style="width:${(done / list.length) * 100}%"></i></div>
       <div class="row" style="margin-top:14px">
-        <button class="btn gold" data-act="scan-entry">Scan poster QR</button>
-        <button class="btn ghost" data-go="export">Send scores</button>
+        ${NATIVE ? '' : '<button class="btn gold" data-act="scan-entry">Scan poster QR</button>'}
+        <button class="btn ${NATIVE ? '' : 'ghost'}" data-go="export">Send scores</button>
       </div>
     </section>
     ${list.map(e => { const s = scoreStatus(e.code); return `
@@ -184,7 +186,7 @@ function exportView() {
   <main class="wrap">
     ${missing.length ? `<div class="warnbox"><b>${missing.length} poster${missing.length > 1 ? 's' : ''} not fully scored:</b> ${missing.join(', ')}. You can still send now and send again later; the tabulator's copy is replaced each time.</div>` : ''}
     <section class="card">
-      <h2>Show this to the tabulator</h2>
+      <h2>${NATIVE ? 'Score QR (for a tabulator using the web version)' : 'Show this to the tabulator'}</h2>
       <div class="qrbox">${scoredCodes.length ? qrSVG(payload, { ecc: 'L' }) : '<p class="note">Score at least one poster first.</p>'}</div>
       <p class="note" style="text-align:center">${esc(state.evaluator)} · ${trackLabel(t)} · ${complete}/${list.length} complete</p>
     </section>
@@ -202,8 +204,8 @@ function menu() {
     <section class="card">
       <h2>Entries</h2>
       <button class="btn ghost block" data-go="roster">Edit poster titles and proponents</button>
-      <p class="note">Tip: scanning a poster's QR sticker fills in its title automatically.</p>
-      ${state.role === 'tabulator' ? `<button class="btn ghost block" data-go="stickers" style="margin-top:8px">Print QR stickers for posters</button>` : ''}
+      ${NATIVE ? '' : '<p class="note">Tip: scanning a poster\'s QR sticker fills in its title automatically.</p>'}
+      ${state.role === 'tabulator' && !NATIVE ? `<button class="btn ghost block" data-go="stickers" style="margin-top:8px">Print QR stickers for posters</button>` : ''}
     </section>
     <section class="card">
       <h2>Rubric · Best Research Poster</h2>
@@ -275,7 +277,7 @@ function tab() {
         <div class="entry" style="margin:6px 0"><span class="t"><b>${esc(s.evaluator)}</b><small>${n} poster${n === 1 ? '' : 's'} fully scored</small></span>
         <button class="chip warn" style="border:0" data-unimport="${esc(importKey(s))}">Remove</button></div>`; }).join('') : '<p class="note">No score sheets yet. Scan each evaluator’s QR or import their files.</p>'}
       ${sheets.length > EVALUATORS_PER_TRACK ? `<div class="warnbox">${sheets.length} score sheets imported; the guidelines call for ${EVALUATORS_PER_TRACK} per entry. That is fine for an alternate who scored only posters another judge had a conflict with. If a judge was imported twice (for example under a different name spelling), remove the duplicate; entries with more than ${EVALUATORS_PER_TRACK} scores are not ranked.</div>` : ''}
-      <div class="row" style="margin-top:12px"><button class="btn gold" data-act="scan-sheet">Scan evaluator QR</button><button class="btn ghost" data-act="import-files">Import files</button></div>
+      <div class="row" style="margin-top:12px">${NATIVE ? '' : '<button class="btn gold" data-act="scan-sheet">Scan evaluator QR</button>'}<button class="btn ${NATIVE ? 'gold' : 'ghost'}" data-act="import-files">Import files</button></div>
     </section>
     ${winnerCard(t, win, incomplete, results, sheets.length)}
     <section class="card">
