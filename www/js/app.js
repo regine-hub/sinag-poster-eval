@@ -1,6 +1,6 @@
 import { CRITERIA, RATINGS, TRACKS, EVALUATORS_PER_TRACK, defaultRoster } from './rubric.js';
 import { evaluatorTotal, weighted, tabulate, winners } from './scoring.js';
-import { encodeSheet, decodeSheet, encodeEntryQR, decodeEntryQR } from './codec.js';
+import { encodeSheet, decodeSheet } from './codec.js';
 import { loadState, saveState, emptyState, importSheet, removeImport, mySheet, importKey } from './store.js';
 import { savePhoto, getPhoto, deletePhoto, clearPhotos, shrink } from './photos.js';
 import { scanQR, qrSVG } from './scanner.js';
@@ -9,8 +9,6 @@ import { saveText, pickTextFiles, safeName } from './files.js';
 let state = loadState();
 const ui = { view: state.role ? (state.role === 'evaluator' ? 'home' : 'tab') : 'welcome', code: null, tabTrack: 1, rosterTrack: state.track || 1, draftRole: 'evaluator', draftTrack: null };
 const app = document.getElementById('app');
-// QR scanning is turned off in the Android APK (judges tap posters in the list; tabulator imports files).
-const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => (n == null ? '—' : n.toFixed(2));
@@ -90,8 +88,7 @@ function home() {
       <div class="row" style="align-items:baseline"><h2 style="margin:0">${done} of ${list.length} posters scored</h2></div>
       <div class="progress"><i style="width:${(done / list.length) * 100}%"></i></div>
       <div class="row" style="margin-top:14px">
-        ${NATIVE ? '' : '<button class="btn gold" data-act="scan-entry">Scan poster QR</button>'}
-        <button class="btn ${NATIVE ? '' : 'ghost'}" data-go="export">Send scores</button>
+        <button class="btn" data-go="export">Send scores to tabulator</button>
       </div>
     </section>
     ${list.map(e => { const s = scoreStatus(e.code); return `
@@ -186,7 +183,7 @@ function exportView() {
   <main class="wrap">
     ${missing.length ? `<div class="warnbox"><b>${missing.length} poster${missing.length > 1 ? 's' : ''} not fully scored:</b> ${missing.join(', ')}. You can still send now and send again later; the tabulator's copy is replaced each time.</div>` : ''}
     <section class="card">
-      <h2>${NATIVE ? 'Score QR (for a tabulator using the web version)' : 'Show this to the tabulator'}</h2>
+      <h2>Show this to the tabulator</h2>
       <div class="qrbox">${scoredCodes.length ? qrSVG(payload, { ecc: 'L' }) : '<p class="note">Score at least one poster first.</p>'}</div>
       <p class="note" style="text-align:center">${esc(state.evaluator)} · ${trackLabel(t)} · ${complete}/${list.length} complete</p>
     </section>
@@ -204,8 +201,6 @@ function menu() {
     <section class="card">
       <h2>Entries</h2>
       <button class="btn ghost block" data-go="roster">Edit poster titles and proponents</button>
-      ${NATIVE ? '' : '<p class="note">Tip: scanning a poster\'s QR sticker fills in its title automatically.</p>'}
-      ${state.role === 'tabulator' && !NATIVE ? `<button class="btn ghost block" data-go="stickers" style="margin-top:8px">Print QR stickers for posters</button>` : ''}
     </section>
     <section class="card">
       <h2>Rubric · Best Research Poster</h2>
@@ -238,20 +233,6 @@ function rosterView() {
   </main>`;
 }
 
-function stickers() {
-  const t = ui.rosterTrack;
-  return `${bar('Print', 'QR stickers', { back: 'menu' })}
-  <main class="wrap">
-    <div class="tabs noprint" role="tablist">${[1, 2].map(n => `<button role="tab" aria-selected="${t === n}" data-rtrack="${n}">${trackLabel(n)}</button>`).join('')}</div>
-    <p class="note noprint">Stick one beside each poster's entry number. Judges scan it to open the right form; the title is filled in automatically.</p>
-    <button class="btn block noprint" data-act="print" style="margin:8px 0 14px">Print</button>
-    <div class="stickers">${roster(t).map(e => `
-      <div class="sticker">${qrSVG(encodeEntryQR(e.code, e.title), { ecc: 'M' })}
-        <div class="c">${e.code}</div><div class="tt">${esc(e.title)}</div><div class="tt">SINAG 2026 · ${trackLabel(t)}</div></div>`).join('')}
-    </div>
-  </main>`;
-}
-
 // ---------- tabulator ----------
 function trackEntries(t) {
   const list = [...roster(t)];
@@ -277,7 +258,7 @@ function tab() {
         <div class="entry" style="margin:6px 0"><span class="t"><b>${esc(s.evaluator)}</b><small>${n} poster${n === 1 ? '' : 's'} fully scored</small></span>
         <button class="chip warn" style="border:0" data-unimport="${esc(importKey(s))}">Remove</button></div>`; }).join('') : '<p class="note">No score sheets yet. Scan each evaluator’s QR or import their files.</p>'}
       ${sheets.length > EVALUATORS_PER_TRACK ? `<div class="warnbox">${sheets.length} score sheets imported; the guidelines call for ${EVALUATORS_PER_TRACK} per entry. That is fine for an alternate who scored only posters another judge had a conflict with. If a judge was imported twice (for example under a different name spelling), remove the duplicate; entries with more than ${EVALUATORS_PER_TRACK} scores are not ranked.</div>` : ''}
-      <div class="row" style="margin-top:12px">${NATIVE ? '' : '<button class="btn gold" data-act="scan-sheet">Scan evaluator QR</button>'}<button class="btn ${NATIVE ? 'gold' : 'ghost'}" data-act="import-files">Import files</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn gold" data-act="scan-sheet">Scan evaluator QR</button><button class="btn ghost" data-act="import-files">Import files</button></div>
     </section>
     ${winnerCard(t, win, incomplete, results, sheets.length)}
     <section class="card">
@@ -323,7 +304,7 @@ function csvFor(t) {
 }
 
 // ---------- render & events ----------
-const VIEWS = { welcome, home, score, export: exportView, menu, roster: rosterView, stickers, tab };
+const VIEWS = { welcome, home, score, export: exportView, menu, roster: rosterView, tab };
 
 function render() {
   app.innerHTML = (VIEWS[ui.view] || welcome)();
@@ -375,19 +356,6 @@ async function onAction(act, el) {
       ui.rosterTrack = ui.draftTrack;
       persist();
       return go('home');
-    }
-    case 'scan-entry': {
-      const text = await scanQR({ title: 'Scan the poster’s QR sticker', manualLabel: 'Or type entry no., e.g. T1-PO-04' });
-      if (!text) return;
-      const typed = /^T[12]-?PO-?\d{1,2}$/i.test(text.trim()) ? text.trim().toUpperCase().replace(/^T(\d)-?PO-?(\d+)$/, (_, a, b) => `T${a}-PO-${b.padStart(2, '0')}`) : null;
-      const hit = typed ? { code: typed, title: '' } : decodeEntryQR(text);
-      if (!hit) return toast('That QR code is not a SINAG 2026 poster sticker.', true);
-      const list = roster(Number(hit.code[1]));
-      let e = list.find(x => x.code === hit.code);
-      if (!e && Number(hit.code[1]) === state.track) { e = { code: hit.code, title: '', proponents: '' }; list.push(e); list.sort((a, b) => a.code.localeCompare(b.code)); }
-      if (e && hit.title && e.title !== hit.title) e.title = hit.title;
-      persist();
-      return openEntry(hit.code);
     }
     case 'timer':
       timer.start = Date.now(); timer.lastPhase = -1;

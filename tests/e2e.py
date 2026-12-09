@@ -31,10 +31,7 @@ def evaluator(b, name):
     if name == 'Dr. Ana Reyes':
         p.screenshot(path=f'{OUT}/02-evaluator-home.png')
     for code, ratings in PLAN[name].items():
-        # open via "scan" with typed code (camera unavailable headless)
-        p.click('[data-act=scan-entry]')
-        p.fill('.scan input', 'SINAG26:' + code + '|Title of ' + code)
-        p.click('.scan .btn.gold >> text=Go')
+        p.click(f'[data-open="{code}"]')
         p.wait_for_selector('#coi')
         assert p.locator('.rates button').first.is_disabled(), 'ratings must be locked until COI confirmed'
         p.check('#coi')

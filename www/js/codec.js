@@ -1,7 +1,6 @@
 import { CRITERIA } from './rubric.js';
 
 const KIND = 'SPE'; // SINAG Poster Evaluation
-const ENTRY_PREFIX = 'SINAG26:';
 const BAD = () => new Error('Not a SINAG score file');
 
 /** Encode an evaluator sheet. compact=true is for QR (no comments, ratings as arrays, 0 = missing). */
@@ -32,16 +31,4 @@ export function decodeSheet(str) {
     scores[code] = { ratings, comment: Array.isArray(v) ? '' : (v.c || ''), coi: Array.isArray(v) ? true : !!v.coi };
   }
   return { evaluator: o.e.trim(), id: typeof o.i === 'string' ? o.i : null, track: o.t, scores, exportedAt: o.at || null };
-}
-
-/** Entry sticker payload: "SINAG26:T1-PO-04|Poster title". Title is optional. */
-export const encodeEntryQR = (code, title = '') => ENTRY_PREFIX + code + (title ? '|' + title : '');
-export function decodeEntryQR(text) {
-  const t = String(text || '').trim();
-  if (!t.startsWith(ENTRY_PREFIX)) return null;
-  const body = t.slice(ENTRY_PREFIX.length);
-  const bar = body.indexOf('|');
-  const code = bar < 0 ? body : body.slice(0, bar);
-  if (!/^T[12]-PO-\d{2}$/.test(code)) return null;
-  return { code, title: bar < 0 ? '' : body.slice(bar + 1).trim() };
 }

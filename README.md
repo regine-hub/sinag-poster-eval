@@ -13,10 +13,9 @@ Open the app once while online; after that it works with no internet.
 
 ## Before the event (tabulator)
 1. Tabulator role → **Menu → Edit poster titles** (both tracks) once the committee releases the final roster.
-2. **Menu → Print QR stickers** (from a laptop browser). Stick each one beside its poster. Scanning a sticker opens that poster's form with its title filled in.
 
 ## On the day
-**Evaluators (3 per track)**: choose *Evaluator*, your track and your name. At each poster, tap **Scan poster QR**, start the 10-minute timer (4 min explanation · 4 min Q&A · 2 min scoring), confirm you have no conflict of interest, rate the five criteria 1–5, then **Save & next**. When done, **Send scores** shows a QR code (or share the file).
+**Evaluators (3 per track)**: choose *Evaluator*, your track and your name. At each poster, tap it in the list, start the 10-minute timer (4 min explanation · 4 min Q&A · 2 min scoring), confirm you have no conflict of interest, rate the five criteria 1–5, then **Save & next**. When done, **Send scores** shows a QR code (or share the file).
 
 **Tabulator**: choose *Tabulator*, pick the track tab, **Scan evaluator QR** (or **Import files**) for each of the three evaluators. Re-scanning an evaluator replaces their earlier sheet. The app ranks entries and shows the Best Research Poster; export the CSV for the records.
 

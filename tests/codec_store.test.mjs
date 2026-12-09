@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeSheet, decodeSheet, encodeEntryQR, decodeEntryQR } from '../www/js/codec.js';
+import { encodeSheet, decodeSheet } from '../www/js/codec.js';
 import { importSheet, emptyState } from '../www/js/store.js';
 
 const sheet = {
@@ -31,14 +31,6 @@ test('garbage is rejected', () => {
   assert.throws(() => decodeSheet('hello'), /Not a SINAG score file/);
   assert.throws(() => decodeSheet('{"a":1}'), /Not a SINAG score file/);
   assert.throws(() => decodeSheet(JSON.stringify({ v: 1, k: 'SPE', t: 3, e: 'x', s: {} })), /Not a SINAG score file/);
-});
-
-test('entry QR codes', () => {
-  assert.equal(encodeEntryQR('T1-PO-04'), 'SINAG26:T1-PO-04');
-  assert.deepEqual(decodeEntryQR('SINAG26:T1-PO-04'), { code: 'T1-PO-04', title: '' });
-  assert.deepEqual(decodeEntryQR(encodeEntryQR('T2-PO-11', 'Smart Entry | QR')), { code: 'T2-PO-11', title: 'Smart Entry | QR' });
-  assert.equal(decodeEntryQR('https://example.com'), null);
-  assert.equal(decodeEntryQR('SINAG26:T3-PO-01'), null);
 });
 
 test('importSheet rejects wrong track and replaces same evaluator', () => {

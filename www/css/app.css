@@ -176,17 +176,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 #toast.err { background: var(--red); }
 
-/* Stickers (print) */
-.stickers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.sticker { border: 1.5px dashed #999; border-radius: 10px; padding: 12px; text-align: center; background: #fff; break-inside: avoid; }
-.sticker .c { font-size: 26px; font-weight: 900; color: var(--green); letter-spacing: .04em; }
-.sticker .tt { font-size: 12px; color: var(--muted); min-height: 1.2em; }
-.sticker svg { width: 100%; max-width: 200px; height: auto; }
-
 @media print {
   .bar, .noprint, .totalbar, #toast { display: none !important; }
   body, html { background: #fff; }
   .wrap { padding: 0; max-width: none; }
   .card { border: 0; padding: 0; }
-  .stickers { grid-template-columns: repeat(3, 1fr); }
 }
