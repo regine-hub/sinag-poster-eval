@@ -1,0 +1,21 @@
+{
+  "name": "sinag-poster-eval",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SINAG 2026 offline poster evaluation (Track 1 ISDADS, Track 2 ICIET)",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "e2e": "python3 tests/e2e.py",
+    "serve": "python3 -m http.server 8080 -d www"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.3",
+    "@capacitor/share": "^6.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

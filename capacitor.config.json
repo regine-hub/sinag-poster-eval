@@ -1,0 +1,6 @@
+{
+  "appId": "ph.edu.csucc.sinag.postereval",
+  "appName": "SINAG Poster Eval",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1d5236" }
+}
