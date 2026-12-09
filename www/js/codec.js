@@ -1,0 +1,42 @@
+import { CRITERIA } from './rubric.js';
+
+const KIND = 'SPE'; // SINAG Poster Evaluation
+const ENTRY_PREFIX = 'SINAG26:';
+const BAD = () => new Error('Not a SINAG score file');
+
+/** Encode an evaluator sheet. compact=true is for QR (no comments, ratings as arrays, 0 = missing). */
+export function encodeSheet(sheet, { compact = false } = {}) {
+  const s = {};
+  for (const [code, v] of Object.entries(sheet.scores || {})) {
+    const arr = CRITERIA.map(c => v.ratings?.[c.id] ?? 0);
+    s[code] = compact ? arr : { r: arr, c: v.comment || '', coi: !!v.coi };
+  }
+  return JSON.stringify({ v: 1, k: KIND, t: sheet.track, e: sheet.evaluator, s, ...(compact ? {} : { at: new Date().toISOString() }) });
+}
+
+export function decodeSheet(str) {
+  let o;
+  try { o = JSON.parse(str); } catch { throw BAD(); }
+  if (!o || o.k !== KIND || o.v !== 1 || ![1, 2].includes(o.t) || typeof o.e !== 'string' || !o.e.trim() || typeof o.s !== 'object') throw BAD();
+  const scores = {};
+  for (const [code, v] of Object.entries(o.s)) {
+    if (!/^T[12]-PO-\d{2}$/.test(code)) throw BAD();
+    const arr = Array.isArray(v) ? v : v?.r;
+    if (!Array.isArray(arr) || arr.length !== CRITERIA.length) throw BAD();
+    const ratings = {};
+    CRITERIA.forEach((c, i) => {
+      const n = arr[i];
+      ratings[c.id] = Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
+    });
+    scores[code] = { ratings, comment: Array.isArray(v) ? '' : (v.c || ''), coi: Array.isArray(v) ? true : !!v.coi };
+  }
+  return { evaluator: o.e.trim(), track: o.t, scores, exportedAt: o.at || null };
+}
+
+export const encodeEntryQR = code => ENTRY_PREFIX + code;
+export function decodeEntryQR(text) {
+  const t = String(text || '').trim();
+  if (!t.startsWith(ENTRY_PREFIX)) return null;
+  const code = t.slice(ENTRY_PREFIX.length);
+  return /^T[12]-PO-\d{2}$/.test(code) ? code : null;
+}
