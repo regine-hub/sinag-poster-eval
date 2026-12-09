@@ -7,20 +7,21 @@ export function emptyState() {
     role: null,            // 'evaluator' | 'tabulator'
     track: null,           // 1 | 2 (evaluator's assigned track)
     evaluator: '',
+    evaluatorId: null,     // random per phone; keys imports so name spelling can't duplicate a judge
     roster: { 1: defaultRoster(1), 2: defaultRoster(2) },
     scores: {},            // code -> { ratings, comment, coi, updated }
     imports: { 1: {}, 2: {} }, // tabulator: evaluatorKey -> sheet
   };
 }
 
-const keyOf = name => name.trim().toLowerCase().replace(/\s+/g, ' ');
+export const importKey = sheet => sheet.id ? 'id:' + sheet.id : 'name:' + sheet.evaluator.trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 /** Add an evaluator sheet to a track's tabulation. Same evaluator name replaces the earlier import. */
 export function importSheet(state, sheet, track) {
   if (sheet.track !== track) {
     throw new Error(`This file is for Track ${sheet.track} (${TRACKS[sheet.track].short}); you are tabulating Track ${track} (${TRACKS[track].short}).`);
   }
-  state.imports[track][keyOf(sheet.evaluator)] = sheet;
+  state.imports[track][importKey(sheet)] = sheet;
   return state;
 }
 
@@ -44,5 +45,5 @@ export function saveState(state, storage = globalThis.localStorage) {
 
 /** The current evaluator's own scores as an exportable sheet. */
 export function mySheet(state) {
-  return { evaluator: state.evaluator, track: state.track, scores: state.scores };
+  return { evaluator: state.evaluator, id: state.evaluatorId, track: state.track, scores: state.scores };
 }

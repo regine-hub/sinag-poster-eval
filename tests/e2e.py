@@ -43,6 +43,14 @@ def evaluator(b, name):
         if name == 'Dr. Ana Reyes' and code == 'T1-PO-01':
             p.fill('#comment', 'Clear architecture diagram.')
             p.screenshot(path=f'{OUT}/03-score-form.png', full_page=True)
+        if name == 'Prof. Cora Lim' and code == 'T1-PO-02':
+            # declaring a conflict after rating clears ratings; then re-confirm and re-rate
+            p.once('dialog', lambda d: d.accept())
+            p.uncheck('#coi')
+            assert p.locator('.rates button[aria-pressed=true]').count() == 0, 'ratings must clear on conflict'
+            p.check('#coi')
+            for cid, v in zip(['content', 'innovation', 'design', 'clarity', 'presentation'], ratings):
+                p.click(f'button[data-rate={cid}][data-v="{v}"]')
         p.click('[data-act=save-next]')
         p.click('.bar .back')  # save-next opens the next unscored poster
     # reload: scores persist
@@ -53,7 +61,7 @@ def evaluator(b, name):
     if name == 'Dr. Ana Reyes':
         p.screenshot(path=f'{OUT}/04-export.png', full_page=True)
     payload = p.evaluate("""async () => { const c = await import('./js/codec.js'); const s = JSON.parse(localStorage.getItem('sinag-pe-v1'));
-        return c.encodeSheet({evaluator: s.evaluator, track: s.track, scores: s.scores}, {compact: true}); }""")
+        return c.encodeSheet({evaluator: s.evaluator, id: s.evaluatorId, track: s.track, scores: s.scores}, {compact: true}); }""")
     ctx.close()
     return payload
 
@@ -78,7 +86,10 @@ with sync_playwright() as pw:
         p.click('[data-act=scan-sheet]'); p.fill('.scan input', pl); p.click('.scan .btn.gold >> text=Go')
         if i == 1:
             p.screenshot(path=f'{OUT}/05-tab-partial.png', full_page=True)
-    # duplicate import replaces
+    # duplicate import replaces, even under a different name spelling (same phone id)
+    import json
+    dup = json.loads(payloads[0]); dup['e'] = 'Dr Ana  Reyes-Santos'
+    p.click('[data-act=scan-sheet]'); p.fill('.scan input', json.dumps(dup)); p.click('.scan .btn.gold >> text=Go')
     p.click('[data-act=scan-sheet]'); p.fill('.scan input', payloads[0]); p.click('.scan .btn.gold >> text=Go')
     assert 'Evaluators · 3 of 3' in p.content()
     p.screenshot(path=f'{OUT}/06-tab-results.png', full_page=True)

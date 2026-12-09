@@ -25,12 +25,14 @@ export function evaluatorTotal(ratings) {
  * Ties broken by mean weighted score of TIEBREAK criteria in order; remaining ties flagged.
  */
 export function tabulate(entries, sheets) {
-  const rows = entries.map(e => {
+  const rows = entries.filter(e => !e.withdrawn).map(e => {
     const totals = [];
     const crit = Object.fromEntries(TIEBREAK.map(id => [id, []]));
     const evaluators = [];
     for (const s of sheets) {
-      const ratings = s.scores?.[e.code]?.ratings;
+      const entry = s.scores?.[e.code];
+      if (entry?.coi === false) continue; // conflict of interest declared: never counted
+      const ratings = entry?.ratings;
       const t = evaluatorTotal(ratings);
       if (t === null) continue;
       totals.push(t);
@@ -41,7 +43,9 @@ export function tabulate(entries, sheets) {
       }
     }
     const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-    const complete = totals.length >= EVALUATORS_PER_TRACK;
+    // Exactly three valid independent ratings per entry (Guidelines §V-A).
+    const complete = totals.length === EVALUATORS_PER_TRACK;
+    const tooMany = totals.length > EVALUATORS_PER_TRACK;
     return {
       code: e.code,
       title: e.title || '',
@@ -53,7 +57,7 @@ export function tabulate(entries, sheets) {
       critMeans: Object.fromEntries(TIEBREAK.map(id => [id, crit[id].length ? mean(crit[id]) : null])),
       rank: null,
       tied: false,
-      status: complete ? 'Complete' : `${totals.length}/${EVALUATORS_PER_TRACK} scored`,
+      status: complete ? 'Complete' : tooMany ? `Too many scores (${totals.length}/${EVALUATORS_PER_TRACK}) — remove duplicate` : `${totals.length}/${EVALUATORS_PER_TRACK} scored`,
     };
   });
 

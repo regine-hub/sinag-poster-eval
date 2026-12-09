@@ -5,7 +5,12 @@ export async function saveText(name, text, mime = 'application/json') {
   if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) {
     const { Filesystem, Share } = cap.Plugins;
     const res = await Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
-    await Share.share({ title: name, files: [res.uri], dialogTitle: 'Send score file' });
+    try {
+      await Share.share({ title: name, files: [res.uri], dialogTitle: 'Send file' });
+    } catch (e) {
+      if (/cancel/i.test(e?.message || '')) return 'cancelled';
+      throw e;
+    }
     return 'shared';
   }
   const file = new File([text], name, { type: mime });

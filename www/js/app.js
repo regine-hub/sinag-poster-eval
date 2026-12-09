@@ -1,7 +1,7 @@
 import { CRITERIA, RATINGS, TRACKS, EVALUATORS_PER_TRACK, defaultRoster } from './rubric.js';
 import { evaluatorTotal, weighted, tabulate, winners } from './scoring.js';
 import { encodeSheet, decodeSheet, encodeEntryQR, decodeEntryQR } from './codec.js';
-import { loadState, saveState, emptyState, importSheet, removeImport, mySheet } from './store.js';
+import { loadState, saveState, emptyState, importSheet, removeImport, mySheet, importKey } from './store.js';
 import { savePhoto, getPhoto, deletePhoto, clearPhotos, shrink } from './photos.js';
 import { scanQR, qrSVG } from './scanner.js';
 import { saveText, pickTextFiles, safeName } from './files.js';
@@ -40,6 +40,7 @@ const SUN = `<svg class="sun" viewBox="0 0 100 100" aria-hidden="true"><g fill="
 
 // ---------- entries ----------
 const roster = t => state.roster[t] || (state.roster[t] = defaultRoster(t));
+const active = t => roster(t).filter(e => !e.withdrawn);
 const entryOf = code => roster(Number(code[1])).find(e => e.code === code) || { code, title: '', proponents: '' };
 
 function scoreStatus(code) {
@@ -73,12 +74,13 @@ function welcome() {
         <p class="note">Your name appears on the score sheet you send to the tabulator.</p>` : ''}
       <button class="btn block" style="margin-top:16px" data-act="start">Continue</button>
     </section>
+    ${/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone ? '<div class="warnbox">On iPhone, add this app to your Home Screen first (Share → Add to Home Screen) and score from there. Scores entered in a Safari tab are kept separately.</div>' : ''}
     <p class="note" style="text-align:center">Works offline. Scores stay on this phone until you send them.</p>
   </main>`;
 }
 
 function home() {
-  const t = state.track, list = roster(t);
+  const t = state.track, list = active(t);
   const done = list.filter(e => evaluatorTotal(state.scores[e.code]?.ratings) != null).length;
   return `${bar(trackLabel(t), state.evaluator, { right: `<button class="icon" data-go="menu">Menu</button>` })}
   <main class="wrap">
@@ -173,7 +175,7 @@ function tickTimer() {
 }
 
 function exportView() {
-  const t = state.track, list = roster(t), sheet = mySheet(state);
+  const t = state.track, list = active(t), sheet = mySheet(state);
   const scoredCodes = Object.keys(state.scores).filter(c => c[1] === String(t));
   const complete = list.filter(e => evaluatorTotal(state.scores[e.code]?.ratings) != null).length;
   const missing = list.filter(e => evaluatorTotal(state.scores[e.code]?.ratings) == null).map(e => e.code);
@@ -227,6 +229,7 @@ function rosterView() {
         <div class="code" style="font-weight:800;color:var(--green)">${e.code}</div>
         <label class="label" for="ti${i}">Title</label><input id="ti${i}" type="text" data-ros="${i}" data-f="title" value="${esc(e.title)}">
         <label class="label" for="pr${i}">Proponents</label><input id="pr${i}" type="text" data-ros="${i}" data-f="proponents" value="${esc(e.proponents)}">
+        <label class="coi" style="margin-top:12px;background:#f3f1ea;border-color:var(--line)"><input type="checkbox" data-wd="${i}" ${e.withdrawn ? 'checked' : ''}><span>Withdrawn / not presenting (left out of scoring and ranking)</span></label>
       </section>`).join('')}
     <div class="row noprint"><button class="btn ghost" data-act="ros-add">Add entry</button><button class="btn danger" data-act="ros-del" ${list.length <= 1 ? 'disabled' : ''}>Remove last</button></div>
     <p class="note">The roster is provisional (11 per track) until the committee releases the final list.</p>
@@ -270,11 +273,11 @@ function tab() {
       <h2>Evaluators · ${sheets.length} of ${EVALUATORS_PER_TRACK}</h2>
       ${sheets.length ? sheets.map(s => { const n = Object.values(s.scores).filter(v => evaluatorTotal(v.ratings) != null).length; return `
         <div class="entry" style="margin:6px 0"><span class="t"><b>${esc(s.evaluator)}</b><small>${n} poster${n === 1 ? '' : 's'} fully scored</small></span>
-        <button class="chip warn" style="border:0" data-unimport="${esc(s.evaluator.trim().toLowerCase().replace(/\s+/g, ' '))}">Remove</button></div>`; }).join('') : '<p class="note">No score sheets yet. Scan each evaluator’s QR or import their files.</p>'}
-      ${sheets.length > EVALUATORS_PER_TRACK ? `<div class="warnbox">${sheets.length} evaluators imported; the guidelines call for ${EVALUATORS_PER_TRACK}. Remove any alternate or duplicate.</div>` : ''}
+        <button class="chip warn" style="border:0" data-unimport="${esc(importKey(s))}">Remove</button></div>`; }).join('') : '<p class="note">No score sheets yet. Scan each evaluator’s QR or import their files.</p>'}
+      ${sheets.length > EVALUATORS_PER_TRACK ? `<div class="warnbox">${sheets.length} score sheets imported; the guidelines call for ${EVALUATORS_PER_TRACK} per entry. That is fine for an alternate who scored only posters another judge had a conflict with. If a judge was imported twice (for example under a different name spelling), remove the duplicate; entries with more than ${EVALUATORS_PER_TRACK} scores are not ranked.</div>` : ''}
       <div class="row" style="margin-top:12px"><button class="btn gold" data-act="scan-sheet">Scan evaluator QR</button><button class="btn ghost" data-act="import-files">Import files</button></div>
     </section>
-    ${winnerCard(t, win, incomplete, results)}
+    ${winnerCard(t, win, incomplete, results, sheets.length)}
     <section class="card">
       <h2>Ranking · ${trackLabel(t)}</h2>
       <div class="tablewrap"><table class="rank">
@@ -291,18 +294,18 @@ function tab() {
   </main>`;
 }
 
-function winnerCard(t, win, incomplete, results) {
+function winnerCard(t, win, incomplete, results, nSheets) {
   if (!win.length) return '';
   if (win.length > 1) {
     return `<section class="card"><div class="warnbox" style="margin:0"><b>Tie for first place after all tie-breakers:</b> ${win.map(w => w.code).join(', ')} (${fmt(win[0].final)}). The evaluators shall deliberate and document the decision.</div></section>`;
   }
-  const w = win[0], provisional = incomplete.length > 0;
+  const w = win[0], provisional = incomplete.length > 0 || nSheets < EVALUATORS_PER_TRACK;
   return `<section class="card winner">
     <small>${provisional ? 'Provisional leader' : 'Best Research Poster'} · ${trackLabel(t)}</small>
     <h2>${esc(w.title) || w.code}</h2>
     ${w.title ? `<div>${w.code}${w.proponents ? ' · ' + esc(w.proponents) : ''}</div>` : (w.proponents ? `<div>${esc(w.proponents)}</div>` : '')}
     <div class="big">${fmt(w.final)}</div>
-    ${provisional ? `<div style="font-size:13px;color:#f4d58f">${incomplete.length} of ${results.length} entries still need ${EVALUATORS_PER_TRACK} complete scores. Resolve missing scores before announcing.</div>` : ''}
+    ${provisional ? `<div style="font-size:13px;color:#f4d58f">${incomplete.length ? `${incomplete.length} of ${results.length} entries do not have exactly ${EVALUATORS_PER_TRACK} complete scores.` : `Only ${nSheets} of ${EVALUATORS_PER_TRACK} evaluators imported.`} Resolve before announcing.</div>` : ''}
   </section>`;
 }
 
@@ -366,6 +369,7 @@ async function onAction(act, el) {
       if (!name) return toast('Enter your name.', true);
       if (state.track && state.track !== ui.draftTrack && Object.keys(state.scores).length && !confirm('You have scores for another track on this phone. Switching keeps them but they will not be sent. Continue?')) return;
       Object.assign(state, { role: 'evaluator', track: ui.draftTrack, evaluator: name });
+      state.evaluatorId ||= (crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36));
       ui.rosterTrack = ui.draftTrack;
       persist();
       return go('home');
@@ -393,7 +397,7 @@ async function onAction(act, el) {
       return;
     case 'save-next': {
       persist();
-      const list = roster(state.track);
+      const list = active(state.track);
       const done = evaluatorTotal(cur().ratings) != null;
       if (!done) { toast('Saved. Rate all five criteria to complete this poster.'); return; }
       toast(`${ui.code} saved · ${fmt(evaluatorTotal(cur().ratings))}`);
@@ -479,7 +483,7 @@ async function onAction(act, el) {
 function addSheet(text, fileName = '') {
   try {
     const sheet = decodeSheet(text);
-    const existed = Object.values(state.imports[ui.tabTrack]).some(s => s.evaluator.trim().toLowerCase() === sheet.evaluator.trim().toLowerCase());
+    const existed = importKey(sheet) in state.imports[ui.tabTrack];
     importSheet(state, sheet, ui.tabTrack);
     persist();
     render();
@@ -520,8 +524,14 @@ app.addEventListener('click', e => {
 });
 
 app.addEventListener('change', e => {
+  if (e.target.dataset.wd != null) { roster(ui.rosterTrack)[Number(e.target.dataset.wd)].withdrawn = e.target.checked; persist(); return; }
   if (e.target.id === 'coi') {
-    cur().coi = e.target.checked;
+    const s = cur();
+    if (!e.target.checked && CRITERIA.some(c => s.ratings[c.id])) {
+      if (!confirm('Declaring a conflict clears your ratings for this poster, and it will not be sent to the tabulator. Continue?')) { e.target.checked = true; return; }
+      s.ratings = {};
+    }
+    s.coi = e.target.checked;
     persist();
     const y = window.scrollY;
     render();
@@ -535,6 +545,7 @@ app.addEventListener('input', e => {
   if (t.dataset.ros != null) { roster(ui.rosterTrack)[Number(t.dataset.ros)][t.dataset.f] = t.value; persist(); }
 });
 
+navigator.storage?.persist?.().catch(() => {});
 if (state.role === 'evaluator' && !state.track) ui.view = 'welcome';
 render();
 

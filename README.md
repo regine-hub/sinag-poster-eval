@@ -31,6 +31,11 @@ Open the app once while online; after that it works with no internet.
 
 Weighted score = (rating ÷ 5) × weight; evaluator total = sum; final = mean of the three evaluators' totals, ranked unrounded and shown to two decimals. Ties: research content → innovation → visual design; a remaining tie is flagged for deliberation. An entry without three complete scores is not ranked, and the winner is marked *provisional* until every entry is complete.
 
+## Setting up hosting (once)
+In the GitHub repo: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Then re-run the workflow. The web link is `https://<user>.github.io/sinag-poster-eval/`.
+
+**Updates:** every APK is signed with `signing/debug.keystore`, so a newer APK installs over an older one without losing scores. Never uninstall the app on a judge's phone mid-event: that erases its scores. Have judges open the app once while online on the morning of the event to pick up the latest version.
+
 ## Development
 ```
 npm test            # scoring, codec and store unit tests

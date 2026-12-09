@@ -32,7 +32,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-        with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3
         with: { path: www }
       - id: deploy
@@ -48,6 +47,10 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: android-actions/setup-android@v3
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Use the repo's fixed debug key so each new APK installs over the previous one (keeps judges' scores)
+        run: mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
       - run: npm install
       - run: npx cap add android
       - run: pip install pillow && python3 scripts/android_prepare.py
