@@ -1,0 +1,8 @@
+# Installation
+
+npx create-expo-app@latest mobile --template blank@sdk-57
+cd mobile
+npx expo install react-native-webview expo-camera expo-file-system expo-sharing @react-native-async-storage/async-storage
+npm install -D esbuild
+node build-web.mjs
+npx expo start
